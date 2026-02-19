@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Estructuras y Fuerzas</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #18181f;
+    --surface2: #22222c;
+    --accent: #e8ff47;
+    --accent2: #47b8ff;
+    --red: #ff4747;
+    --green: #47ffb8;
+    --text: #f0f0f0;
+    --muted: #8888a0;
+    --border: #33333f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, #e8ff4710 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, #47b8ff08 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    position: relative;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown .5s ease both;
+  }
+
+  .header .label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .header h1 span { color: var(--accent); }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 2px;
+    height: 4px;
+    margin-bottom: 32px;
+    overflow: hidden;
+    animation: fadeIn .5s .2s both;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    animation: fadeIn .5s .15s both;
+  }
+
+  .stat-correct { color: var(--green); }
+  .stat-wrong { color: var(--red); }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+    animation: slideUp .4s ease both;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .card-category {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 20px;
+  }
+
+  .question-num {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .question {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(16px, 2.5vw, 20px);
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 32px;
+    color: var(--text);
+  }
+
+  /* OPTIONS */
+  .options {
+    display: grid;
+    gap: 12px;
+  }
+
+  .option {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #e8ff4710;
+    transform: translateX(4px);
+  }
+
+  .option-letter {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all .15s;
+  }
+
+  .option:hover:not(:disabled) .option-letter {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .option.correct {
+    border-color: var(--green);
+    background: #47ffb815;
+    animation: pulse-green .4s ease;
+  }
+
+  .option.correct .option-letter {
+    background: var(--green);
+    color: var(--bg);
+    border-color: var(--green);
+  }
+
+  .option.wrong {
+    border-color: var(--red);
+    background: #ff474715;
+    animation: pulse-red .4s ease;
+  }
+
+  .option.wrong .option-letter {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+
+  .option:disabled { cursor: not-allowed; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 24px;
+    padding: 16px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.ok { background: #47ffb812; border: 1px solid #47ffb840; color: var(--green); }
+  .feedback.fail { background: #ff474712; border: 1px solid #ff474740; color: #ff8888; }
+
+  .feedback strong { font-weight: 500; display: block; margin-bottom: 4px; }
+
+  /* NEXT BUTTON */
+  .btn-next {
+    margin-top: 24px;
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    transition: transform .15s, opacity .15s;
+  }
+
+  .btn-next:hover { transform: translateY(-2px); opacity: .9; }
+  .btn-next.show { display: block; animation: fadeIn .3s ease; }
+
+  /* RESULTS */
+  .results {
+    display: none;
+    text-align: center;
+    padding: 40px;
+    animation: slideUp .5s ease;
+  }
+
+  .results.show { display: block; }
+
+  .score-ring {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 32px;
+    position: relative;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: none;
+  }
+
+  .score-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .score-label { font-size: 11px; color: var(--muted); }
+
+  .results h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .results p { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+
+  .results-detail {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 24px 0;
+  }
+
+  .rd { text-align: center; }
+  .rd .num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .rd .lbl { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .rd.green .num { color: var(--green); }
+  .rd.red .num { color: var(--red); }
+
+  .btn-restart {
+    padding: 16px 40px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s;
+    margin-top: 8px;
+  }
+
+  .btn-restart:hover { transform: scale(1.04); }
+
+  /* MODE SELECTOR */
+  .mode-select {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 40px;
+    animation: fadeIn .5s .3s both;
+  }
+
+  .mode-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    color: var(--text);
+    transition: all .2s;
+    text-align: left;
+  }
+
+  .mode-btn:hover { border-color: var(--accent); }
+  .mode-btn.active { border-color: var(--accent); background: #e8ff4710; }
+
+  .mode-btn .icon { font-size: 24px; margin-bottom: 10px; }
+  .mode-btn .title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+  .mode-btn .desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse-green { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 20px #47ffb840; } }
+  @keyframes pulse-red { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 20px #ff474740; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="label">Repaso de Tecnología</div>
+    <h1>Estructuras<br>& <span>Fuerzas</span></h1>
+  </div>
+
+  <!-- QUIZ AREA -->
+  <div id="quizArea">
+    <div class="stats">
+      <span>Pregunta <span id="qNum">1</span> de <span id="qTotal">0</span></span>
+      <span><span class="stat-correct">✓ <span id="correct">0</span></span> &nbsp; <span class="stat-wrong">✗ <span id="wrong">0</span></span></span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="card" id="card">
+      <div class="card-category" id="cardCategory"></div>
+      <div class="question" id="question"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-next" id="btnNext">Siguiente →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card results" id="results">
+    <div class="score-ring">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r="58" fill="none" stroke="#22222c" stroke-width="10"/>
+        <circle cx="70" cy="70" r="58" fill="none" stroke="#e8ff47" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="364.4" id="scoreCircle" stroke-dashoffset="364.4"/>
+      </svg>
+      <div class="score-text">
+        <div class="score-pct" id="scorePct">0%</div>
+        <div class="score-label">aciertos</div>
+      </div>
+    </div>
+    <h2 id="resultTitle">—</h2>
+    <p id="resultMsg"></p>
+    <div class="results-detail">
+      <div class="rd green"><div class="num" id="rCorrect">0</div><div class="lbl">Correctas</div></div>
+      <div class="rd red"><div class="num" id="rWrong">0</div><div class="lbl">Falladas</div></div>
+    </div>
+    <button class="btn-restart" onclick="restart()">Volver a intentar 🔁</button>
+  </div>
+</div>
+
+<script>
+const allQuestions = [
+  // --- ESTRUCTURAS ---
+  {
+    cat: "Estructuras",
+    q: "¿Qué es una estructura?",
+    opts: [
+      "Un conjunto de fuerzas que actúan sobre un material",
+      "La suma de las partes de una construcción cuyos elementos soportan determinadas cargas",
+      "Un elemento que solo trabaja a compresión",
+      "Un tipo de cimiento utilizado en terrenos blandos"
+    ],
+    ans: 1,
+    exp: "Una estructura es la suma de las distintas partes de una construcción compuesta por elementos organizados para sostener cargas."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Cuál es la característica principal de las ESTRUCTURAS MASIVAS?",
+    opts: [
+      "Están construidas con láminas muy delgadas de material",
+      "Utilizan tensores para estabilizarse",
+      "Tienen gran cantidad de material acumulado y pocos huecos",
+      "Se mantienen estables por la geometría triangular"
+    ],
+    ans: 2,
+    exp: "Las estructuras masivas están construidas con mucho material, tienen pocos huecos y son muy estables pero pesadas. Ej: la Gran Muralla China."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Qué tipo de estructura es un jarrón impreso en 3D?",
+    opts: [
+      "Estructura masiva",
+      "Estructura laminar",
+      "Estructura triangulada",
+      "Estructura neumática"
+    ],
+    ans: 1,
+    exp: "Las estructuras laminares (o de carcasa) se construyen con láminas delgadas de material que se mantienen rígidas gracias a su forma geométrica."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Qué hace que las ESTRUCTURAS NEUMÁTICAS se mantengan estables?",
+    opts: [
+      "Su gran masa",
+      "La forma triangular de sus barras",
+      "El aire a presión que mantiene tensa la cubierta",
+      "Los tensores introducidos en el terreno"
+    ],
+    ans: 2,
+    exp: "En las estructuras neumáticas el protagonista es el aire a presión, que trabaja a tracción para mantener tensa la cubierta."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Por qué las estructuras trianguladas son especialmente rígidas?",
+    opts: [
+      "Porque usan mucho material sólido",
+      "Porque las barras forman triángulos, figuras geométricamente rígidas",
+      "Porque trabajan únicamente a compresión",
+      "Porque incorporan tensores de acero pretensado"
+    ],
+    ans: 1,
+    exp: "Las barras se unen para formar triángulos, lo que crea estructuras muy ligeras, versátiles y rígidas. Se usan mucho en puentes."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Cómo funcionan las ESTRUCTURAS TENSADAS?",
+    opts: [
+      "Trabajando a compresión con gran masa",
+      "Trabajando a tracción y usando tensores para estabilizarse",
+      "Mediante la extrusión de arcos",
+      "Clavándose profundamente en el terreno"
+    ],
+    ans: 1,
+    exp: "Las estructuras tensadas trabajan a tracción. Utilizan tensores para estabilizarse frente a fuerzas externas. Ej: el puente Golden Gate."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Qué estructura combina triangulaciones con formas de cúpula?",
+    opts: [
+      "Estructura de entramado",
+      "Estructura geodésica",
+      "Estructura neumática",
+      "Estructura con cúpulas laminares"
+    ],
+    ans: 1,
+    exp: "Las estructuras geodésicas combinan triangulaciones con formas de cúpula. La más sencilla es el icosaedro (poliedro de 20 caras triangulares)."
+  },
+  {
+    cat: "Tipos de estructuras",
+    q: "¿Qué tipo de estructura es Stonehenge?",
+    opts: [
+      "Estructura masiva",
+      "Estructura tensada",
+      "Estructura de entramado",
+      "Estructura laminar"
+    ],
+    ans: 2,
+    exp: "Stonehenge es un ejemplo de estructura de entramado: elementos verticales y horizontales que forman una trama o rejilla."
+  },
+  // --- FUERZAS Y ESFUERZOS ---
+  {
+    cat: "Fuerzas y esfuerzos",
+    q: "¿Cuál es la diferencia entre FUERZA y ESFUERZO?",
+    opts: [
+      "Son sinónimos exactos",
+      "La fuerza es una acción externa; el esfuerzo es la fuerza a la que se somete una zona concreta del material",
+      "El esfuerzo siempre es mayor que la fuerza",
+      "La fuerza actúa solo en cuerpos en reposo"
+    ],
+    ans: 1,
+    exp: "Una fuerza es una acción externa que puede deformar un cuerpo. Un esfuerzo es la fuerza a la que se somete el cuerpo en una zona concreta."
+  },
+  {
+    cat: "Tipos de esfuerzos",
+    q: "¿Qué esfuerzo tiende a DISMINUIR la longitud de un material?",
+    opts: ["Tracción", "Torsión", "Compresión", "Flexión"],
+    ans: 2,
+    exp: "La compresión hace que dos fuerzas de igual sentido pero dirección contraria intenten acortar el material. Ej: las columnas de un edificio."
+  },
+  {
+    cat: "Tipos de esfuerzos",
+    q: "¿Qué esfuerzo tiende a AUMENTAR la longitud de un material?",
+    opts: ["Compresión", "Tracción", "Flexión", "Corte"],
+    ans: 1,
+    exp: "La tracción intenta alargar el material mediante fuerzas que se alejan la una de la otra. Ej: los cables tensores de un puente."
+  },
+  {
+    cat: "Tipos de esfuerzos",
+    q: "La FLEXIÓN es consecuencia de la combinación de…",
+    opts: [
+      "Dos fuerzas de tracción opuestas",
+      "Esfuerzos de tracción y compresión simultáneos",
+      "Torsión y corte aplicados en el mismo punto",
+      "Una fuerza de compresión pura sobre el eje central"
+    ],
+    ans: 1,
+    exp: "La flexión surge de la combinación de esfuerzos de tracción y compresión. Afecta principalmente a elementos horizontales como vigas."
+  },
+  {
+    cat: "Tipos de esfuerzos",
+    q: "¿Qué esfuerzo sufre una llave al abrir una cerradura?",
+    opts: ["Flexión", "Tracción", "Torsión", "Corte"],
+    ans: 2,
+    exp: "La torsión tiende a torcer un material por fuerzas que intentan girarlo en sentidos opuestos. Afecta a ejes rotativos como el de dirección."
+  },
+  {
+    cat: "Tipos de esfuerzos",
+    q: "¿Qué esfuerzo actúa sobre las tijeras al cortar?",
+    opts: ["Tracción", "Compresión", "Torsión", "Corte"],
+    ans: 3,
+    exp: "El esfuerzo de corte tiende a cortar un material por la acción de dos fuerzas opuestas muy cercanas. Las tijeras, los tornillos y la cizalladora lo sufren."
+  },
+  // --- PROPIEDADES DE MATERIALES ---
+  {
+    cat: "Propiedades de materiales",
+    q: "¿Qué es la ELASTICIDAD de un material?",
+    opts: [
+      "La capacidad de aguantar una fuerza sin deformarse",
+      "La propiedad de sufrir deformaciones irreversibles",
+      "La propiedad de recuperar la forma original al desaparecer la fuerza externa",
+      "La resistencia a ser rayado o penetrado"
+    ],
+    ans: 2,
+    exp: "La elasticidad permite que el material experimente deformaciones reversibles y recupere su forma original cuando desaparece la fuerza."
+  },
+  {
+    cat: "Propiedades de materiales",
+    q: "¿Qué ocurre en la ZONA PLÁSTICA de un material?",
+    opts: [
+      "El material se deforma y recupera su forma original",
+      "El material sufre un alargamiento irreversible",
+      "El material se rompe definitivamente",
+      "El material no sufre ninguna deformación"
+    ],
+    ans: 1,
+    exp: "En la zona plástica el material se deforma de forma irreversible: no recupera su forma original aunque desaparezca la fuerza."
+  },
+  {
+    cat: "Propiedades de materiales",
+    q: "¿Qué propiedad describe la capacidad de un material de aguantar una fuerza SIN deformarse?",
+    opts: ["Resistencia", "Rigidez", "Elasticidad", "Estabilidad"],
+    ans: 1,
+    exp: "La rigidez es la capacidad de un material de aguantar una fuerza sin deformarse. La resistencia es aguantarla aunque haya deformación."
+  },
+  {
+    cat: "Propiedades de materiales",
+    q: "¿Qué es la ESBELTEZ de un elemento estructural?",
+    opts: [
+      "Su capacidad de mantener el estado original tras una perturbación",
+      "La relación entre su longitud/altura y otra dimensión transversal",
+      "Su resistencia a ser penetrado o rayado",
+      "La deformación plástica máxima antes de la rotura"
+    ],
+    ans: 1,
+    exp: "La esbeltez es la cualidad de un objeto por la que se relaciona su longitud o altura con otra dimensión transversal."
+  },
+  // --- ARCOS ---
+  {
+    cat: "Arcos",
+    q: "¿Cómo se llama la pieza central de un arco de dovelas?",
+    opts: ["Estribo", "Clave", "Imposta", "Dovela"],
+    ans: 1,
+    exp: "La pieza central de un arco se llama clave. La pieza que recoge los esfuerzos horizontales es el estribo o imposta."
+  },
+  {
+    cat: "Arcos",
+    q: "El ARCO DE HERRADURA es típico de la arquitectura…",
+    opts: ["Románica", "Gótica", "Árabe", "Griega clásica"],
+    ans: 2,
+    exp: "Aunque los visigodos también lo empleaban, el arco de herradura es típico de la arquitectura árabe. Su geometría es de más de media circunferencia."
+  },
+  {
+    cat: "Arcos",
+    q: "¿Qué característica distingue el ARCO APUNTADO?",
+    opts: [
+      "Tiene geometría de media circunferencia exacta",
+      "Tiene múltiples centros de circunferencia",
+      "Tiene dos arcos en la parte superior con centros en el lado opuesto",
+      "Su geometría imita una cadena colgada sin tensión"
+    ],
+    ans: 2,
+    exp: "El arco apuntado (gótico) tiene dos arcos en la parte superior con centros en el lado opuesto. Su agudeza varía según la posición de los centros."
+  },
+  {
+    cat: "Arcos",
+    q: "¿Qué arquitecto utilizó el arco de catenaria en sus obras?",
+    opts: ["Le Corbusier", "Mies van der Rohe", "Antoni Gaudí", "Frank Lloyd Wright"],
+    ans: 2,
+    exp: "El arco de catenaria imita la geometría de una cadena colgada. Trabaja totalmente a compresión. El arquitecto Antoni Gaudí lo utilizó en sus obras."
+  },
+  // --- ELEMENTOS ESTRUCTURALES ---
+  {
+    cat: "Elementos estructurales",
+    q: "¿Cuál es la función principal de una VIGA?",
+    opts: [
+      "Transmitir cargas verticales al terreno",
+      "Transmitir las cargas horizontalmente",
+      "Resistir empujes horizontales del terreno",
+      "Cubrir luces de 5 m como máximo"
+    ],
+    ans: 1,
+    exp: "La viga es un elemento lineal que transmite las cargas horizontalmente. Tiene gran canto para cubrir grandes luces."
+  },
+  {
+    cat: "Elementos estructurales",
+    q: "¿Qué separación estándar hay entre VIGUETAS?",
+    opts: ["30 cm", "45 cm", "60 cm", "90 cm"],
+    ans: 2,
+    exp: "La separación entre viguetas es de 60 cm, que es la medida de una bovedilla. Las viguetas cubren luces de hasta 5 m."
+  },
+  {
+    cat: "Elementos estructurales",
+    q: "¿Cuál es la función de la CAPA DE COMPRESIÓN en un forjado?",
+    opts: [
+      "Sostener el peso propio del forjado sobre el terreno",
+      "Homogeneizar el forjado y repartir cargas horizontales hacia las viguetas",
+      "Aislar térmicamente la cubierta del edificio",
+      "Resistir los empujes horizontales del viento"
+    ],
+    ans: 1,
+    exp: "La capa de compresión (4-5 cm de hormigón) homogeneiza el forjado y ayuda a repartir las cargas horizontales hacia las viguetas."
+  },
+  {
+    cat: "Elementos estructurales",
+    q: "¿Qué tipo de cimiento se usa cuando la roca madre es muy profunda?",
+    opts: ["Zapata aislada", "Losa de cimiento", "Pilón o estaca", "Zapata corrida"],
+    ans: 2,
+    exp: "El pilón o estaca se utiliza cuando la roca madre está muy profunda. La zapata aislada recibe cargas de columnas o pilares."
+  },
+  // --- MUROS DE CONTENCIÓN ---
+  {
+    cat: "Muros de contención",
+    q: "¿Cómo evita el derrumbe un MURO ATIRANTADO?",
+    opts: [
+      "Mediante su gran masa",
+      "Clavándose profundamente en el terreno",
+      "Mediante tensores introducidos en el terreno",
+      "Con talones y punteras en la base"
+    ],
+    ans: 2,
+    exp: "El muro atirantado evita el derrumbe mediante tensores introducidos en el terreno, que trabajan a tracción."
+  },
+  {
+    cat: "Muros de contención",
+    q: "¿Cuál de los siguientes es un ejemplo de muro de contención?",
+    opts: ["Un puente colgante", "Una presa", "Una cúpula geodésica", "Un forjado de viguetas"],
+    ans: 1,
+    exp: "Las presas son un ejemplo de muro de contención: elementos verticales destinados a soportar empujes horizontales del agua o del terreno."
+  },
+  // --- CÚPULAS Y BÓVEDAS ---
+  {
+    cat: "Cúpulas y bóvedas",
+    q: "¿Cómo se crean las BÓVEDAS a partir de los arcos?",
+    opts: [
+      "Por revolución del arco alrededor de su eje vertical",
+      "Por extrusión (prolongación) del arco en una dirección",
+      "Triangulando el arco con barras adicionales",
+      "Combinando varios arcos con centros distintos"
+    ],
+    ans: 1,
+    exp: "Las bóvedas se crean por extrusión de un arco (prolongándolo). Las cúpulas se crean a partir de la revolución del arco."
+  },
+  {
+    cat: "Cúpulas y bóvedas",
+    q: "¿En qué se diferencia una cúpula MASIVA de una LAMINAR?",
+    opts: [
+      "Las masivas son de piedra y las laminares de hormigón",
+      "Las masivas son de piedra y muy gruesas; las laminares usan una lámina muy delgada de material",
+      "Las masivas trabajan a tracción y las laminares a compresión",
+      "Las masivas son geodésicas y las laminares son de revolución"
+    ],
+    ans: 1,
+    exp: "Las cúpulas masivas son de piedra muy gruesa; las laminares usan una lámina delgada del material. Ej de laminares: Sta. Sofía y Mezquita Azul."
+  },
+  // --- CERCHAS ---
+  {
+    cat: "Cerchas",
+    q: "En la cercha PRATT, ¿cómo trabajan las diagonales?",
+    opts: [
+      "A compresión",
+      "A tracción",
+      "A flexión",
+      "A torsión"
+    ],
+    ans: 1,
+    exp: "En la cercha Pratt las diagonales trabajan a tracción (color rojo) y los montantes verticales a compresión (azul). Es eficiente para cargas distribuidas."
+  }
+];
+
+let questions = [];
+let current = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function restart() {
+  current = 0; correctCount = 0; wrongCount = 0; answered = false;
+  questions = shuffle(allQuestions);
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quizArea').style.display = '';
+  document.getElementById('qTotal').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('qNum').textContent = current + 1;
+  document.getElementById('correct').textContent = correctCount;
+  document.getElementById('wrong').textContent = wrongCount;
+  document.getElementById('progressBar').style.width = (current / questions.length * 100) + '%';
+  document.getElementById('cardCategory').textContent = q.cat;
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('btnNext').classList.remove('show');
+  answered = false;
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const optsDiv = document.getElementById('options');
+  optsDiv.innerHTML = '';
+
+  // Shuffle options keeping track of correct
+  const indices = shuffle([0,1,2,3]);
+  const newCorrect = indices.indexOf(q.ans);
+
+  indices.forEach((origIdx, newIdx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.dataset.idx = newIdx;
+    btn.dataset.correct = (newIdx === newCorrect) ? '1' : '0';
+    btn.innerHTML = `<span class="option-letter">${letters[newIdx]}</span><span>${q.opts[origIdx]}</span>`;
+    btn.onclick = () => selectAnswer(btn, newCorrect, q.exp);
+    optsDiv.appendChild(btn);
+  });
+
+  // animate card
+  const card = document.getElementById('card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideUp .35s ease both';
+}
+
+function selectAnswer(btn, correctIdx, exp) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = btn.dataset.correct === '1';
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    correctCount++;
+  } else {
+    btn.classList.add('wrong');
+    wrongCount++;
+    // show correct
+    allBtns.forEach(b => { if (b.dataset.correct === '1') b.classList.add('correct'); });
+  }
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (isCorrect ? 'ok' : 'fail');
+  fb.innerHTML = `<strong>${isCorrect ? '✓ ¡Correcto!' : '✗ Incorrecto'}</strong>${exp}`;
+
+  document.getElementById('correct').textContent = correctCount;
+  document.getElementById('wrong').textContent = wrongCount;
+  document.getElementById('btnNext').classList.add('show');
+}
+
+document.getElementById('btnNext').onclick = () => {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+};
+
+function showResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  const pct = Math.round(correctCount / questions.length * 100);
+  document.getElementById('scorePct').textContent = pct + '%';
+  document.getElementById('rCorrect').textContent = correctCount;
+  document.getElementById('rWrong').textContent = wrongCount;
+
+  const circumference = 364.4;
+  const offset = circumference - (pct / 100) * circumference;
+  setTimeout(() => {
+    document.getElementById('scoreCircle').style.transition = 'stroke-dashoffset 1s ease';
+    document.getElementById('scoreCircle').style.strokeDashoffset = offset;
+  }, 200);
+
+  let title, msg;
+  if (pct >= 90) { title = '¡Sobresaliente! 🏆'; msg = 'Dominas perfectamente los contenidos de estructuras y fuerzas.'; }
+  else if (pct >= 70) { title = '¡Notable! 💪'; msg = 'Buen dominio del temario. Repasa los fallos para perfeccionar.'; }
+  else if (pct >= 50) { title = 'Aprobado ✅'; msg = 'Vas por buen camino, pero necesitas repasar algunos conceptos.'; }
+  else { title = 'A seguir repasando 📚'; msg = 'Vuelve a estudiar el tema y vuelve a intentarlo. ¡Tú puedes!'; }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+  document.getElementById('results').classList.add('show');
+}
+
+// Init
+restart();
+</script>
+</body>
+</html>
